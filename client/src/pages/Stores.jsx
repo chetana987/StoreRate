@@ -1,27 +1,34 @@
 import { useState, useEffect, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 
 export default function Stores() {
   const [stores, setStores] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedRatings, setSelectedRatings] = useState({});
-  const [message, setMessage] = useState('');
-  const [messageType, setMessageType] = useState('');
   const [userRatings, setUserRatings] = useState({});
   const [searchName, setSearchName] = useState('');
   const [searchAddress, setSearchAddress] = useState('');
+  const [searchUser, setSearchUser] = useState('');
   const [sortBy, setSortBy] = useState('');
   const [sortOrder, setSortOrder] = useState('asc');
   const { user } = useAuth();
 
   const fetchStores = useCallback(async () => {
+    setLoading(true);
     const params = {};
     if (searchName) params.name = searchName;
     if (searchAddress) params.address = searchAddress;
+    if (searchUser) params.user = searchUser;
     if (sortBy) { params.sortBy = sortBy; params.sortOrder = sortOrder; }
-    const res = await api.get('/stores', { params });
-    setStores(res.data);
-  }, [searchName, searchAddress, sortBy, sortOrder]);
+    try {
+      const res = await api.get('/stores', { params });
+      setStores(res.data);
+    } finally {
+      setLoading(false);
+    }
+  }, [searchName, searchAddress, searchUser, sortBy, sortOrder]);
 
   useEffect(() => { fetchStores(); }, [fetchStores]);
 
@@ -35,26 +42,19 @@ export default function Stores() {
     }
   }, []);
 
-  const showMessage = (text, type) => {
-    setMessage(text);
-    setMessageType(type);
-    setTimeout(() => { setMessage(''); setMessageType(''); }, 3000);
-  };
-
   const submitRating = async (storeId) => {
     const rating = selectedRatings[storeId];
     if (!rating || rating < 1 || rating > 5) {
-      showMessage('Please select a rating between 1 and 5', 'error');
+      toast.error('Please select a rating between 1 and 5');
       return;
     }
     try {
-      setMessage('');
       await api.post('/ratings', { storeId, rating: Number(rating) });
-      showMessage('Rating submitted successfully! ⭐', 'success');
+      toast.success('Rating submitted successfully! ⭐');
       setUserRatings(prev => ({ ...prev, [storeId]: Number(rating) }));
       fetchStores();
     } catch (err) {
-      showMessage(err.response?.data?.message || 'Error submitting rating', 'error');
+      toast.error(err.response?.data?.message || 'Error submitting rating');
     }
   };
 
@@ -92,15 +92,18 @@ export default function Stores() {
     );
   };
 
+  if (loading && stores.length === 0) {
+    return (
+      <div className="loading-page">
+        <div className="spinner"></div>
+        <p>Loading stores...</p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <h1 className="page-title">🏪 All Stores</h1>
-
-      {message && (
-        <div className={`alert ${messageType === 'error' ? 'alert-error' : 'alert-success'}`}>
-          {message}
-        </div>
-      )}
 
       <div className="card" style={{ marginBottom: 24 }}>
         <form onSubmit={handleSearch}>
@@ -112,6 +115,10 @@ export default function Stores() {
             <div className="form-group" style={{ marginBottom: 0, flex: 1, minWidth: 180 }}>
               <label className="form-label">Search by Address</label>
               <input className="form-input" placeholder="Address..." value={searchAddress} onChange={e => setSearchAddress(e.target.value)} />
+            </div>
+            <div className="form-group" style={{ marginBottom: 0, flex: 1, minWidth: 180 }}>
+              <label className="form-label">Search by User</label>
+              <input className="form-input" placeholder="Owner name..." value={searchUser} onChange={e => setSearchUser(e.target.value)} />
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label">Sort</label>
@@ -131,7 +138,7 @@ export default function Stores() {
             </div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'end', paddingBottom: 1 }}>
               <button type="submit" className="btn btn-primary">Search</button>
-              <button type="button" className="btn btn-outline" onClick={() => { setSearchName(''); setSearchAddress(''); setSortBy(''); setSortOrder('asc'); }}>
+              <button type="button" className="btn btn-outline" onClick={() => { setSearchName(''); setSearchAddress(''); setSearchUser(''); setSortBy(''); setSortOrder('asc'); }}>
                 Clear
               </button>
             </div>
@@ -139,10 +146,16 @@ export default function Stores() {
         </form>
       </div>
 
-      {stores.length === 0 && (
+      {stores.length === 0 && !loading && (
         <div className="empty-state">
           <h3>No stores found</h3>
           <p>Try adjusting your search or filters.</p>
+        </div>
+      )}
+
+      {loading && stores.length > 0 && (
+        <div style={{ textAlign: 'center', padding: 16, color: 'var(--text-light)' }}>
+          <div className="spinner" style={{ width: 24, height: 24 }}></div>
         </div>
       )}
 

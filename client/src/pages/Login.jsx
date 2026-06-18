@@ -1,20 +1,24 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const { login } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitting(true);
     try {
-      setError('');
       await login(email, password);
+      toast.success('Login successful');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed');
+      toast.error(err.response?.data?.message || 'Login failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -30,17 +34,18 @@ export default function Login() {
         </div>
         <h2 style={{ textAlign: 'center' }}>Welcome Back</h2>
         <p className="auth-subtitle" style={{ textAlign: 'center' }}>Sign in to your account</p>
-        {error && <div className="alert alert-error">{error}</div>}
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="form-label">Email</label>
-            <input type="email" className="form-input" placeholder="chetana@gmail.com" value={email} onChange={e => setEmail(e.target.value)} required />
+            <input type="email" className="form-input" placeholder="chetana@gmail.com" value={email} onChange={e => setEmail(e.target.value)} required disabled={submitting} />
           </div>
           <div className="form-group">
             <label className="form-label">Password</label>
-            <input type="password" className="form-input" placeholder="Enter your password" value={password} onChange={e => setPassword(e.target.value)} required />
+            <input type="password" className="form-input" placeholder="Enter your password" value={password} onChange={e => setPassword(e.target.value)} required disabled={submitting} />
           </div>
-          <button type="submit" className="btn btn-primary">Sign In</button>
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitting ? <><div className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Signing in...</> : 'Sign In'}
+          </button>
         </form>
         <p className="auth-footer">
           Don't have an account? <Link to="/register">Create one</Link>

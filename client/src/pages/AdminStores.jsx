@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import api from '../api';
 
 function SortIcon({ active, order }) {
@@ -16,20 +17,23 @@ function SortHeader({ label, field, sortBy, sortOrder, onSort }) {
   );
 }
 
+const STORE_SUGGESTIONS = ['Reliance Fresh', 'D-Mart', 'Star Bazaar', 'Croma', 'More', 'Big Bazaar', 'Amazon Fresh', 'Flipkart', 'Vishal Mega Mart'];
+
 export default function AdminStores() {
   const [stores, setStores] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ name: '', email: '', address: '' });
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', address: '', ownerId: '' });
-  const [message, setMessage] = useState('');
   const [sortBy, setSortBy] = useState('');
   const [sortOrder, setSortOrder] = useState('asc');
 
   const fetchStores = () => {
+    setLoading(true);
     const params = {};
     Object.entries(filters).forEach(([k, v]) => { if (v) params[k] = v; });
     if (sortBy) { params.sortBy = sortBy; params.sortOrder = sortOrder; }
-    api.get('/admin/stores', { params }).then(res => setStores(res.data));
+    api.get('/admin/stores', { params }).then(res => setStores(res.data)).finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchStores(); }, [sortBy, sortOrder]);
@@ -44,16 +48,15 @@ export default function AdminStores() {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      setMessage('');
       const payload = { ...form };
       if (!payload.ownerId) payload.ownerId = null;
       await api.post('/admin/stores', payload);
-      setMessage('Store created successfully');
+      toast.success('Store created successfully');
       setShowForm(false);
       setForm({ name: '', email: '', address: '', ownerId: '' });
       fetchStores();
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Error');
+      toast.error(err.response?.data?.message || 'Error');
     }
   };
 
@@ -77,12 +80,6 @@ export default function AdminStores() {
         </button>
       </div>
 
-      {message && (
-        <div className={`alert ${message.includes('success') ? 'alert-success' : 'alert-error'}`}>
-          {message}
-        </div>
-      )}
-
       {showForm && (
         <div className="card" style={{ marginBottom: 24 }}>
           <h3 style={{ marginBottom: 16, fontSize: 18 }}>New Store</h3>
@@ -90,7 +87,10 @@ export default function AdminStores() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Store Name</label>
-                <input className="form-input" name="name" placeholder="Store Name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} required />
+                <input className="form-input" name="name" list="store-suggestions" placeholder="e.g. Reliance Fresh" value={form.name} onChange={e => setForm({...form, name: e.target.value})} required />
+                <datalist id="store-suggestions">
+                  {STORE_SUGGESTIONS.map(s => <option key={s} value={s} />)}
+                </datalist>
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Store Email</label>
@@ -117,7 +117,14 @@ export default function AdminStores() {
         <button className="btn btn-primary btn-sm" onClick={fetchStores}>Search</button>
       </div>
 
-      <div className="table-container">
+      {loading && (
+        <div className="loading-page" style={{ minHeight: 200 }}>
+          <div className="spinner"></div>
+          <p>Loading stores...</p>
+        </div>
+      )}
+
+      {!loading && <div className="table-container">
         <table>
           <thead>
             <tr>
@@ -141,7 +148,7 @@ export default function AdminStores() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
     </div>
   );
 }

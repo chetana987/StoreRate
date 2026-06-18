@@ -7,10 +7,18 @@ const router = Router();
 
 router.get('/', async (req, res) => {
   try {
-    const { name, address, sortBy, sortOrder } = req.query;
+    const { name, address, user, sortBy, sortOrder } = req.query;
     const where = {};
     if (name) where.name = { [Op.like]: `%${name}%` };
     if (address) where.address = { [Op.like]: `%${address}%` };
+    if (user) {
+      const matchingUsers = await User.findAll({
+        where: { name: { [Op.like]: `%${user}%` } },
+        attributes: ['id'],
+      });
+      const userIds = matchingUsers.map(u => u.id);
+      where.ownerId = { [Op.in]: userIds };
+    }
     const allowedSortFields = ['name', 'email', 'address'];
     const order = [];
     if (sortBy && allowedSortFields.includes(sortBy)) {

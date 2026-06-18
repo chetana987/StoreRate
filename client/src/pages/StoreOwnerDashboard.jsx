@@ -18,11 +18,13 @@ function SortHeader({ label, field, sortBy, sortOrder, onSort }) {
 
 export default function StoreOwnerDashboard() {
   const [stores, setStores] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState('');
   const [sortOrder, setSortOrder] = useState('asc');
 
   const fetchDashboard = () => {
-    api.get('/stores/owner/dashboard').then(res => setStores(res.data));
+    setLoading(true);
+    api.get('/stores/owner/dashboard').then(res => setStores(res.data)).finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchDashboard(); }, []);
@@ -47,14 +49,21 @@ export default function StoreOwnerDashboard() {
     <div>
       <h1 className="page-title">🏬 Store Owner Dashboard</h1>
 
-      {stores.length === 0 && (
+      {loading && (
+        <div className="loading-page">
+          <div className="spinner"></div>
+          <p>Loading dashboard...</p>
+        </div>
+      )}
+
+      {!loading && stores.length === 0 && (
         <div className="empty-state">
           <h3>No stores yet</h3>
           <p>You don't own any stores. Contact an admin to assign stores to you.</p>
         </div>
       )}
 
-      {stores.map(store => (
+      {!loading && stores.map(store => (
         <div key={store.id} className="card" style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: 12 }}>
             <div>

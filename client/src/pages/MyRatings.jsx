@@ -3,9 +3,10 @@ import api from '../api';
 
 export default function MyRatings() {
   const [ratings, setRatings] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/ratings/my').then(res => setRatings(res.data));
+    api.get('/ratings/my').then(res => setRatings(res.data)).finally(() => setLoading(false));
   }, []);
 
   const renderStars = (rating) => {
@@ -15,6 +16,15 @@ export default function MyRatings() {
       </span>
     );
   };
+
+  if (loading) {
+    return (
+      <div className="loading-page">
+        <div className="spinner"></div>
+        <p>Loading ratings...</p>
+      </div>
+    );
+  }
 
   return (
     <div>

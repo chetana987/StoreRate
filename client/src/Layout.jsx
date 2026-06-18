@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { useAuth } from './context/AuthContext';
 import api from './api';
 
@@ -8,7 +9,6 @@ export default function Layout() {
   const navigate = useNavigate();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
-  const [pwMessage, setPwMessage] = useState('');
 
   const handleLogout = () => {
     logout();
@@ -18,20 +18,19 @@ export default function Layout() {
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (pwForm.newPassword !== pwForm.confirmPassword) {
-      setPwMessage('Passwords do not match');
+      toast.error('Passwords do not match');
       return;
     }
     try {
-      setPwMessage('');
       await api.put('/auth/password', {
         currentPassword: pwForm.currentPassword,
         newPassword: pwForm.newPassword,
       });
-      setPwMessage('Password updated successfully!');
+      toast.success('Password updated successfully!');
       setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setTimeout(() => setShowPasswordModal(false), 1000);
     } catch (err) {
-      setPwMessage(err.response?.data?.message || 'Error updating password');
+      toast.error(err.response?.data?.message || 'Error updating password');
     }
   };
 
@@ -105,15 +104,21 @@ export default function Layout() {
         <Outlet />
       </main>
 
+      <footer style={{
+        textAlign: 'center',
+        padding: '20px 24px',
+        fontSize: 13,
+        color: 'var(--text-lighter)',
+        borderTop: '1px solid var(--border)',
+        marginTop: 40,
+      }}>
+        © 2026 StoreRate. Chetana Mahajan. All rights reserved.
+      </footer>
+
       {showPasswordModal && (
-        <div className="modal-overlay" onClick={() => { setShowPasswordModal(false); setPwMessage(''); }}>
+        <div className="modal-overlay" onClick={() => setShowPasswordModal(false)}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
             <h3>🔑 Change Password</h3>
-            {pwMessage && (
-              <div className={`alert ${pwMessage.includes('success') ? 'alert-success' : 'alert-error'}`}>
-                {pwMessage}
-              </div>
-            )}
             <form onSubmit={handlePasswordChange}>
               <div className="form-group">
                 <label className="form-label">Current Password</label>

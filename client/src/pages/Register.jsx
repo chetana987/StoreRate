@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import api from '../api';
 
 const validate = (form) => {
@@ -16,7 +17,7 @@ const validate = (form) => {
 export default function Register() {
   const [form, setForm] = useState({ name: '', email: '', password: '', address: '' });
   const [errors, setErrors] = useState([]);
-  const [success, setSuccess] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -26,12 +27,15 @@ export default function Register() {
     const errs = validate(form);
     setErrors(errs);
     if (errs.length) return;
+    setSubmitting(true);
     try {
       await api.post('/auth/register', form);
-      setSuccess('Registration successful! Redirecting to login...');
+      toast.success('Registration successful! Redirecting to login...');
       setTimeout(() => navigate('/login'), 1500);
     } catch (err) {
-      setErrors([err.response?.data?.message || 'Registration failed']);
+      toast.error(err.response?.data?.message || 'Registration failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -50,26 +54,27 @@ export default function Register() {
         {errors.length > 0 && errors.map((e, i) => (
           <div key={i} className="alert alert-error">{e}</div>
         ))}
-        {success && <div className="alert alert-success">{success}</div>}
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="form-label">Full Name (20-60 characters)</label>
-            <input name="name" className="form-input" placeholder="Chetana Mahajan" value={form.name} onChange={handleChange} required />
+            <input name="name" className="form-input" placeholder="Chetana Mahajan" value={form.name} onChange={handleChange} required disabled={submitting} />
           </div>
           <div className="form-group">
             <label className="form-label">Email</label>
-            <input type="email" name="email" className="form-input" placeholder="chetana@gmail.com" value={form.email} onChange={handleChange} required />
+            <input type="email" name="email" className="form-input" placeholder="chetana@gmail.com" value={form.email} onChange={handleChange} required disabled={submitting} />
           </div>
           <div className="form-group">
             <label className="form-label">Password</label>
-            <input type="password" name="password" className="form-input" placeholder="8-16 chars, 1 uppercase, 1 special" value={form.password} onChange={handleChange} required />
+            <input type="password" name="password" className="form-input" placeholder="8-16 chars, 1 uppercase, 1 special" value={form.password} onChange={handleChange} required disabled={submitting} />
             <div className="password-hint">8-16 characters with at least one uppercase letter and one special character</div>
           </div>
           <div className="form-group">
             <label className="form-label">Address (max 400 characters)</label>
-            <input name="address" className="form-input" placeholder="123 Main Street, City" value={form.address} onChange={handleChange} required />
+            <input name="address" className="form-input" placeholder="123 Main Street, City" value={form.address} onChange={handleChange} required disabled={submitting} />
           </div>
-          <button type="submit" className="btn btn-primary">Create Account</button>
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitting ? <><div className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Creating account...</> : 'Create Account'}
+          </button>
         </form>
         <p className="auth-footer">
           Already have an account? <Link to="/login">Sign in</Link>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import api from '../api';
 
 const validate = (form) => {
@@ -29,19 +30,20 @@ function SortHeader({ label, field, sortBy, sortOrder, onSort }) {
 
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ name: '', email: '', address: '', role: '' });
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', password: '', address: '', role: 'normal' });
-  const [message, setMessage] = useState('');
   const [selected, setSelected] = useState(null);
   const [sortBy, setSortBy] = useState('');
   const [sortOrder, setSortOrder] = useState('asc');
 
   const fetchUsers = () => {
+    setLoading(true);
     const params = {};
     Object.entries(filters).forEach(([k, v]) => { if (v) params[k] = v; });
     if (sortBy) { params.sortBy = sortBy; params.sortOrder = sortOrder; }
-    api.get('/admin/users', { params }).then(res => setUsers(res.data));
+    api.get('/admin/users', { params }).then(res => setUsers(res.data)).finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchUsers(); }, [sortBy, sortOrder]);
@@ -57,16 +59,15 @@ export default function AdminUsers() {
   const handleCreate = async (e) => {
     e.preventDefault();
     const errs = validate(form);
-    if (errs.length) { setMessage(errs.join('; ')); return; }
+    if (errs.length) { toast.error(errs.join('; ')); return; }
     try {
-      setMessage('');
       await api.post('/admin/users', form);
-      setMessage('User created successfully');
+      toast.success('User created successfully');
       setShowForm(false);
       setForm({ name: '', email: '', password: '', address: '', role: 'normal' });
       fetchUsers();
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Error');
+      toast.error(err.response?.data?.message || 'Error');
     }
   };
 
@@ -74,7 +75,7 @@ export default function AdminUsers() {
     try {
       const res = await api.get(`/admin/users/${id}`);
       setSelected(res.data);
-    } catch { setMessage('Error fetching user details'); }
+    } catch { toast.error('Error fetching user details'); }
   };
 
   const roleBadge = (role) => {
@@ -91,12 +92,6 @@ export default function AdminUsers() {
           {showForm ? '✕ Cancel' : '+ Add User'}
         </button>
       </div>
-
-      {message && (
-        <div className={`alert ${message.includes('success') ? 'alert-success' : 'alert-error'}`}>
-          {message}
-        </div>
-      )}
 
       {showForm && (
         <div className="card" style={{ marginBottom: 24 }}>
@@ -148,7 +143,14 @@ export default function AdminUsers() {
         <button className="btn btn-primary btn-sm" onClick={search}>Search</button>
       </div>
 
-      <div className="table-container">
+      {loading && (
+        <div className="loading-page" style={{ minHeight: 200 }}>
+          <div className="spinner"></div>
+          <p>Loading users...</p>
+        </div>
+      )}
+
+      {!loading && <div className="table-container">
         <table>
           <thead>
             <tr>
@@ -176,7 +178,7 @@ export default function AdminUsers() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
 
       {selected && (
         <div className="modal-overlay" onClick={() => setSelected(null)}>
