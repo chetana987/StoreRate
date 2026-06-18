@@ -37,7 +37,7 @@ export default function Layout() {
   const roleLabel = { admin: 'Admin', normal: 'User', store_owner: 'Store Owner' };
 
   return (
-    <div>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
       <nav style={{
         background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #3730a3 100%)',
         padding: '0 24px',
@@ -100,20 +100,9 @@ export default function Layout() {
         </div>
       </nav>
 
-      <main style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 24px' }}>
+      <main style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 24px', flex: 1 }}>
         <Outlet />
       </main>
-
-      <footer style={{
-        textAlign: 'center',
-        padding: '20px 24px',
-        fontSize: 13,
-        color: 'var(--text-lighter)',
-        borderTop: '1px solid var(--border)',
-        marginTop: 40,
-      }}>
-        © 2026 StoreRate. Chetana Mahajan. All rights reserved.
-      </footer>
 
       {showPasswordModal && (
         <div className="modal-overlay" onClick={() => setShowPasswordModal(false)}>

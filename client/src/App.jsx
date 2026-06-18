@@ -46,23 +46,30 @@ function Home() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Toaster position="top-right" toastOptions={{ duration: 3000, style: { fontSize: 14, borderRadius: 8 } }} />
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-          <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-          <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-            <Route index element={<Home />} />
-            <Route path="admin/dashboard" element={<ProtectedRoute roles={['admin']}><AdminDashboard /></ProtectedRoute>} />
-            <Route path="admin/users" element={<ProtectedRoute roles={['admin']}><AdminUsers /></ProtectedRoute>} />
-            <Route path="admin/stores" element={<ProtectedRoute roles={['admin']}><AdminStores /></ProtectedRoute>} />
-            <Route path="stores" element={<ProtectedRoute roles={['normal', 'store_owner', 'admin']}><Stores /></ProtectedRoute>} />
-            <Route path="my-ratings" element={<ProtectedRoute roles={['normal', 'admin']}><MyRatings /></ProtectedRoute>} />
-            <Route path="owner/dashboard" element={<ProtectedRoute roles={['store_owner']}><StoreOwnerDashboard /></ProtectedRoute>} />
-          </Route>
-          <Route path="*" element={<Navigate to="/" />} />
-        </Routes>
-      </AuthProvider>
+      <div className="app-container">
+        <Toaster position="top-right" toastOptions={{ duration: 3000, style: { fontSize: 14, borderRadius: 8 } }} />
+        <AuthProvider>
+          <div className="app-main">
+            <Routes>
+              <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+              <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+              <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+                <Route index element={<Home />} />
+                <Route path="admin/dashboard" element={<ProtectedRoute roles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+                <Route path="admin/users" element={<ProtectedRoute roles={['admin']}><AdminUsers /></ProtectedRoute>} />
+                <Route path="admin/stores" element={<ProtectedRoute roles={['admin']}><AdminStores /></ProtectedRoute>} />
+                <Route path="stores" element={<ProtectedRoute roles={['normal', 'store_owner', 'admin']}><Stores /></ProtectedRoute>} />
+                <Route path="my-ratings" element={<ProtectedRoute roles={['normal', 'admin']}><MyRatings /></ProtectedRoute>} />
+                <Route path="owner/dashboard" element={<ProtectedRoute roles={['store_owner']}><StoreOwnerDashboard /></ProtectedRoute>} />
+              </Route>
+              <Route path="*" element={<Navigate to="/" />} />
+            </Routes>
+          </div>
+        </AuthProvider>
+        <footer className="app-footer">
+          © 2026 StoreRate. Chetana Mahajan. All rights reserved.
+        </footer>
+      </div>
     </BrowserRouter>
   );
 }
